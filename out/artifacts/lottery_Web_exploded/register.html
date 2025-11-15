@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册/登录</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f4f4f9;
+            background-image: url("img/AdminBackground.png");
+            background-size: cover;
+
+        }
+
+        .register-container {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 80%;
+            max-width: 400px;
+        }
+
+        .register-container h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        .code-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .code-group input {
+            flex: 1;
+        }
+
+        .code-group button {
+            padding: 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .code-group button:hover {
+            background-color: #45a049;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 10px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button[type="submit"]:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <h2>手机注册</h2>
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="phone">手机号:</label>
+                <input type="tel" id="phone" name="phone" placeholder="请输入手机号" required>
+            </div>
+            <div class="form-group code-group">
+                <input type="text" id="code" name="code" placeholder="请输入验证码" required>
+                <button type="button" id="getCodeBtn">获取验证码</button>
+            </div>
+            <button type="submit">注册</button>
+        </form>
+    </div>
+
+    <script>
+        const registerForm = document.getElementById('registerForm');
+        const getCodeBtn = document.getElementById('getCodeBtn');
+        let countdown = 60;
+
+        // 获取验证码按钮点击事件
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const phone = document.getElementById('phone').value;
+            const code = document.getElementById('code').value;
+
+            if (!/^1[3-9]\d{9}$/.test(phone)) {
+                alert('请输入有效的手机号');
+                return;
+            }
+            if (code.length < 4) {
+                alert('请输入有效的验证码');
+                return;
+            }
+
+            fetch('registerUser', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: 'phone=' + encodeURIComponent(phone) + '&code=' + encodeURIComponent(code)
+            }).then(res => {
+                if (res.ok) {
+                    window.location.href = 'lottery.html';
+                }
+            });
+        });
+
+    </script>
+</body>
+</html>

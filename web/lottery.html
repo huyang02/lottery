@@ -1,0 +1,234 @@
+<!--<%&#45;&#45;-->
+<!--  Created by IntelliJ IDEA.-->
+<!--  User: huyang-->
+<!--  Date: 2025/8/2-->
+<!--  Time: 15:22-->
+<!--  To change this template use File | Settings | File Templates.-->
+<!--&#45;&#45;%>-->
+<!--<%@ page contentType="text/html;charset=UTF-8" language="java" %>-->
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抽奖轮盘</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f5f5f5;
+            flex-direction: column;
+            background-image: url("img/LotteryBackground.png");
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+        #my-lucky {
+            width: 300px;
+            height: 300px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="my-lucky"></div>
+<!--<div class="controls">-->
+<!--    <button id="configBtn">修改配置</button>-->
+<!--</div>-->
+
+<script src="https://unpkg.com/lucky-canvas@1.7.25"></script>
+
+<script>
+    // 从servlet获取lotterysetting数据
+    async function getLotterySetting() {
+        try {
+            const response = await fetch('lotterysettingServlet');
+            if (!response.ok) {
+                throw new Error('网络响应错误: ' + response.status);
+            }
+            const data = await response.json();
+            console.log('从接口获取的数据:', data);
+            return data;
+        } catch (error) {
+            console.error('获取配置出错:', error);
+            return null;
+        }
+    }
+
+    // 处理配置数据，转换为 LuckyCanvas 需要的格式
+    function processConfig(lotterysetting) {
+        console.log("原始配置数据:", lotterysetting);
+
+        if (!lotterysetting) {
+            console.log("使用默认配置，因为未获取到数据");
+            // 使用默认配置
+            return {
+                prizes: [
+                    { background: '#e9e8fe', fonts: [{ text: '默认配置' }], range: 10 },
+                    { background: '#b8c5f2', fonts: [{ text: '一等奖' }], range: 1 },
+                    { background: '#e9e8fe', fonts: [{ text: '二等奖' }], range: 3 },
+                    { background: '#b8c5f2', fonts: [{ text: '三等奖' }], range: 6 },
+                    { background: '#e9e8fe', fonts: [{ text: '四等奖' }], range: 10 },
+                    { background: '#b8c5f2', fonts: [{ text: '默认配置' }], range: 20 }
+                ]
+            };
+        }
+
+        // 提取有效奖品 - 只保留权重>0且物品名称有效的奖品
+        const validPrizes = [];
+        for (let i = 1; i <= 8; i++) {
+            const item = lotterysetting["item"+i];
+            const weight = lotterysetting["weight"+i];
+            const level = lotterysetting["level"+i];
+
+            if (item && item.trim() !== '' && weight > 0) {
+                validPrizes.push({
+                    item: item,
+                    weight: weight,
+                    level: level || i  // 如果level无效则使用索引
+                });
+
+            }
+        }
+
+        // 如果没有有效奖品，使用默认配置
+        if (validPrizes.length === 0) {
+            console.log("没有有效奖品，使用默认配置");
+            return processConfig(null);
+        }
+
+        const result = {
+            prizes: []
+        };
+
+        for (var i = 0; i < validPrizes.length; i++) {
+            var prize = validPrizes[i];
+            result.prizes.push({
+                background: prize.color || (i % 2 === 0 ? '#e9e8fe' : '#b8c5f2'),
+                fonts: [
+                    { text: prize.item, fontSize: '14px', lengthLimit: '88%', top: 15 },
+                    { text: prize.weight+'%', fontSize: '10px', top: '56%' }
+                ],
+                range: prize.weight
+            });
+        }
+
+        console.log("转换后的配置:", result);
+        return result;
+    }
+
+
+    // 初始化抽奖轮盘
+    async function initLottery() {
+        //  获取当前活动配置
+        let setting;
+        try {
+            const response = await fetch('lotterysettingServlet');
+            setting = await response.json();
+        } catch (err) {
+            console.error('获取抽奖配置失败', err);
+            alert('无法获取抽奖配置，请刷新页面');
+            return;
+        }
+
+        // 转换为 LuckyCanvas 可用格式
+        const processedConfig = processConfig(setting);
+
+        //初始化 LuckyWheel
+        const myLucky = new LuckyCanvas.LuckyWheel('#my-lucky', {
+            width: '300px',
+            height: '300px',
+            blocks: [{ padding: '10px', background: '#617df2' }],
+            prizes: processedConfig.prizes,
+            buttons: [{
+                radius: '25%',
+                background: '#8a9bf3',
+                pointer: true,
+                fonts: [{ text: '开始', top: '-10px', fontSize: '20px' }]
+            }],
+            defaultConfig: { gutter: '1px' },
+
+            start: async function() {
+                try {
+                    // 调用抽奖接口验证手机号是否可抽奖
+                    const res = await fetch('/lottery', { method: 'POST' });
+                    const data = await res.json();
+
+                    if (!data.success) {
+                        alert(data.msg);
+                        return;
+                    }
+
+
+                    myLucky.play();
+
+                    // 找到奖品索引
+                    const prizeIndex = processedConfig.prizes.findIndex(
+                        p => p.fonts[0].text === data.prize
+                    );
+
+                    //  停轮盘并保存结果
+                    setTimeout(() => {
+                        myLucky.stop(prizeIndex >= 0 ? prizeIndex : 0);
+                        saveLotteryResult(data.level, data.prize);
+
+                        setTimeout(() => {
+                            const encodedItem = encodeURIComponent(data.prize);
+                            window.location.href = 'anime.html?prize=' + encodedItem;
+                        }, 3000);
+                    }, 2000);
+
+                } catch (err) {
+                    console.error('抽奖失败', err);
+                    alert('抽奖失败，请重试');
+                }
+            }
+        });
+    }
+
+
+
+    // 保存抽奖结果
+    function saveLotteryResult(level, item) {
+        fetch('saveResult', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: 'level=' + encodeURIComponent(level) + '&item=' + encodeURIComponent(item)
+        }).then(res => {
+            if (res.ok) {
+                console.log('抽奖结果已保存');  // 只在控制台输出日志
+            }
+        });
+    }
+
+
+
+    // 初始化抽奖
+    initLottery();
+
+    // document.getElementById('configBtn').addEventListener('click', function() {
+    //     window.location.href = 'config.html';
+    // });
+</script>
+</body>
+</html>

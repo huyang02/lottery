@@ -1,0 +1,187 @@
+<!--<%@ page contentType="text/html;charset=UTF-8" language="java" %>-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>信息二维码生成器</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+</head>
+<body class="bg-light min-vh-100">
+<div class="container py-5 px-4 max-w-5xl">
+    <!-- 页面标题 -->
+    <header class="text-center mb-5">
+        <h1 class="display-5 fw-bold text-dark mb-2">信息二维码生成器</h1>
+        <p class="text-muted">输入姓名、部门和公司信息，一键生成专属二维码</p>
+    </header>
+
+    <div class="row g-4">
+        <!-- 表单区域 -->
+        <div class="col-md-6">
+            <div class="card shadow-sm rounded-3 p-5 h-100 transition-all hover:shadow">
+                <h2 class="h4 fw-semibold text-dark mb-4">
+                    <i class="fa fa-user-circle text-primary me-2"></i>填写信息
+                </h2>
+                <form id="qrForm" class="needs-validation" novalidate>
+                    <div class="mb-4">
+                        <label for="name" class="form-label fw-medium">姓名</label>
+                        <input type="text" id="name" name="name" required
+                               class="form-control"
+                               placeholder="请输入姓名">
+                        <div class="invalid-feedback">请输入姓名</div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="department" class="form-label fw-medium">部门</label>
+                        <input type="text" id="department" name="department" required
+                               class="form-control"
+                               placeholder="请输入部门">
+                        <div class="invalid-feedback">请输入部门</div>
+                    </div>
+                    <div class="mb-5">
+                        <label for="company" class="form-label fw-medium">公司</label>
+                        <input type="text" id="company" name="company" required
+                               class="form-control"
+                               placeholder="请输入公司">
+                        <div class="invalid-feedback">请输入公司</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2">
+                        <i class="fa fa-qrcode me-2"></i>生成二维码
+                    </button>
+                </form>
+                <button type="button" class="btn btn-secondary w-100 py-2 mt-3 d-md-inline-block d-block" onclick="window.location.href='config.html'">
+                    <i class="fa fa-cog me-2"></i>配置设置
+                </button>
+
+            </div>
+        </div>
+
+        <!-- 二维码显示区域 -->
+        <div class="col-md-6">
+            <div class="card shadow-sm rounded-3 p-5 h-100 transition-all hover:shadow d-flex flex-column align-items-center justify-center">
+                <h2 class="h4 fw-semibold text-dark mb-4 text-center">
+                    <i class="fa fa-barcode text-success me-2"></i>生成的二维码
+                </h2>
+                <div id="qrContainer" class="w-64 h-64 d-flex align-items-center justify-content-center bg-white rounded border border-light mb-4">
+                    <div class="text-center text-muted">
+                        <i class="fa fa-qrcode fa-5x mb-3"></i>
+                        <p>请填写信息并生成二维码</p>
+                    </div>
+                </div>
+                <div id="infoDisplay" class="text-center text-dark mb-3 d-none">
+                    <h3 class="h6 fw-medium mb-2">信息预览</h3>
+                    <p id="displayName" class="mb-1"></p>
+                    <p id="displayDepartment" class="mb-1"></p>
+                    <p id="displayCompany"></p>
+                </div>
+                <button id="downloadBtn" class="btn btn-success mt-2 d-none" onclick="downloadQRCode()">
+                    <i class="fa fa-download me-2"></i>下载二维码
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="mt-8 text-center text-muted small">
+        <p>© 2023 信息二维码生成器 | 使用 Bootstrap 构建</p>
+    </footer>
+</div>
+
+<!-- Bootstrap JS Bundle with Popper -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    const qrForm = document.getElementById('qrForm');
+    const qrContainer = document.getElementById('qrContainer');
+    const infoDisplay = document.getElementById('infoDisplay');
+    const displayName = document.getElementById('displayName');
+    const displayDepartment = document.getElementById('displayDepartment');
+    const displayCompany = document.getElementById('displayCompany');
+    const downloadBtn = document.getElementById('downloadBtn');
+    let currentQRImage = null; // 存储当前二维码图片对象
+
+    qrForm.addEventListener('submit', function (e) {
+        e.preventDefault(); // 阻止表单默认提交
+
+        // 触发Bootstrap表单验证
+        if (!qrForm.checkValidity()) {
+            qrForm.classList.add('was-validated');
+            return;
+        }
+
+        // 获取表单数据
+        const username = document.getElementById('name').value.trim();
+        const department = document.getElementById('department').value.trim();
+        const company = document.getElementById('company').value.trim();
+        const qrText = '姓名: ' + username + '\n部门: ' + department + '\n公司: ' + company;
+
+        // 清空容器并显示加载状态
+        qrContainer.innerHTML = '<div class="text-center text-muted">' +
+            '<div class="spinner-border text-primary" role="status">' +
+            '<span class="visually-hidden">加载中...</span>' +
+            '</div>' +
+            '<p class="mt-2">正在请求生成二维码...</p>' +
+            '</div>';
+
+        // 隐藏信息区和下载按钮（防止显示旧数据）
+        infoDisplay.classList.add('d-none');
+        downloadBtn.classList.add('d-none');
+
+        // 创建图片元素，请求后端接口
+        const qrImage = new Image();
+
+        // 图片加载成功（接口正常返回二维码）
+        qrImage.onload = function() {
+            qrImage.className = 'img-fluid rounded shadow-sm';
+            qrImage.style.maxWidth = '200px';
+            qrImage.style.maxHeight = '200px';
+            qrContainer.innerHTML = '';
+            qrContainer.appendChild(qrImage);
+            currentQRImage = qrImage; // 保存图片引用
+
+            // 显示信息预览和下载按钮
+            displayName.textContent = '姓名: ' + username;
+            displayDepartment.textContent = '部门: ' + department;
+            displayCompany.textContent = '公司: ' + company;
+            infoDisplay.classList.remove('d-none');
+            downloadBtn.classList.remove('d-none');
+        };
+
+        // 图片加载失败（接口异常）
+        qrImage.onerror = function() {
+            qrContainer.innerHTML = '<div class="text-center text-danger">' +
+                '<i class="fa fa-exclamation-circle fa-3x mb-2"></i>' +
+                '<p>二维码生成失败</p>' +
+                '<p class="small">请检查接口是否可用，或联系管理员</p>' +
+                '</div>';
+        };
+
+        // 请求后端接口（请根据实际接口路径修改）
+        // 这里构造二维码里面的跳转链接
+        let qrLink = 'http://lo.young04.top/lottery/scanEntry'
+            + '?username=' + encodeURIComponent(username)
+            + '&department=' + encodeURIComponent(department)
+            + '&company=' + encodeURIComponent(company);
+
+        // 加 &t=... 是为了避免浏览器缓存旧图片
+        qrImage.src = 'generateQR?generateQR=' + encodeURIComponent(qrLink) + '&t=' + new Date().getTime();
+    });
+
+    // 下载二维码图片（仅当后端返回有效图片时可用）
+    function downloadQRCode() {
+        if (!currentQRImage) return;
+
+        const downloadLink = document.createElement('a');
+        downloadLink.href = currentQRImage.src;
+        const name = document.getElementById('name').value.trim() || '信息';
+        downloadLink.download = name + '_信息二维码.png';
+
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+    }
+</script>
+</body>
+</html>

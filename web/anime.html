@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>幸运抽奖</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FF6B00',
+            secondary: '#FFD700',
+            accent: '#FF4500',
+            dark: '#333333',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+      .text-shadow-lg {
+        text-shadow: 0 4px 8px rgba(0,0,0,0.25), 0 2px 4px rgba(0,0,0,0.15);
+      }
+      .animate-float {
+        animation: float 3s ease-in-out infinite;
+      }
+      .animate-pulse-slow {
+        animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+      .animate-tada {
+        animation: tada 1s ease infinite;
+      }
+      .animate-confetti {
+        animation: confetti 5s ease-out forwards;
+      }
+      .prize-card-shadow {
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05), 0 0 0 4px rgba(255, 215, 0, 0.2);
+      }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes tada {
+      0% { transform: scale(1); }
+      10%, 20% { transform: scale(0.9) rotate(-3deg); }
+      30%, 50%, 70%, 90% { transform: scale(1.1) rotate(3deg); }
+      40%, 60%, 80% { transform: scale(1.1) rotate(-3deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    @keyframes confetti {
+      0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-900 to-indigo-900 min-h-screen flex flex-col items-center justify-center p-4 text-white overflow-hidden">
+<!-- 背景装饰 -->
+<div id="confetti-container" class="fixed inset-0 pointer-events-none z-0"></div>
+
+<!-- 主容器 -->
+<div class="relative z-10 max-w-3xl w-full bg-white/10 backdrop-blur-lg rounded-2xl p-6 md:p-8 border border-white/20 shadow-xl">
+  <!-- 标题 -->
+  <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-bold text-center mb-6 text-secondary text-shadow-lg animate-float">
+    <i class="fa fa-trophy mr-3 text-accent"></i>恭喜中奖！<br>
+    <span id="prize-name">一等奖iPhone</span>
+  </h1>
+</div>
+
+<script>
+  // 初始化动画
+  document.addEventListener('DOMContentLoaded', function() {
+    createConfetti();
+    // 获取URL参数中的奖品信息
+    const urlParams = new URLSearchParams(window.location.search);
+    const prize = urlParams.get('prize');
+
+    // 如果有奖品信息，则更新页面显示
+    if (prize) {
+      document.getElementById('prize-name').textContent = prize;
+    }
+
+  });
+
+  // 创建彩带动画
+  function createConfetti() {
+    const container = document.getElementById('confetti-container');
+    const colors = ['#FF6B00', '#FFD700', '#FF4500', '#FFFFFF', '#333333'];
+    const totalConfetti = 100;
+
+    for (let i = 0; i < totalConfetti; i++) {
+      const confetti = document.createElement('div');
+      const size = Math.random() * 10 + 5;
+      const left = Math.random() * 100;
+      const delay = Math.random() * 5;
+      const duration = Math.random() * 10 + 5;
+
+      confetti.style.position = 'absolute';
+      confetti.style.width = `${size}px`;
+      confetti.style.height = `${size}px`;
+      confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+      confetti.style.left = `${left}%`;
+      confetti.style.top = '-10%';
+      confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+      confetti.style.animation = `confetti ${duration}s ease-out ${delay}s infinite`;
+
+      container.appendChild(confetti);
+    }
+  }
+</script>
+</body>
+</html>
