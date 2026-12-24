@@ -11,7 +11,7 @@ public class JDBCutil {
             "&useSSL=false" +  // 开发环境建议关闭 SSL
             "&allowPublicKeyRetrieval=true";  // 允许客户端从服务器获取公钥
     public static String user = "root";
-    public static String password = "16157829";
+    public static String password = "your-database-password";
     public static Connection getConnection() throws Exception{
         try {
             Class.forName(driver);
